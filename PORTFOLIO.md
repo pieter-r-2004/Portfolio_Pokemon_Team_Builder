@@ -2,7 +2,7 @@
 
 ## What it is
 
-A JavaScript group project that uses PokéAPI to look up Pokémon and lets users save and compare two teams in the browser. I built it with {a great classmate i wont name for privacy reasons}.
+A JavaScript group project that uses PokéAPI to look up Pokémon and lets users save and compare two teams in the browser. I built it together with my classmate Tijmen ([@CanopiiDev](https://github.com/CanopiiDev)).
 
 ## What I did
 
