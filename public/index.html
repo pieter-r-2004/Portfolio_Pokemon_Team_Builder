@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokémon Team Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <span class="pokeball" aria-hidden="true"></span>
+    <h1>Pokémon Team Builder</h1>
+    <button type="button" id="theme-lock" aria-pressed="false">Thema: auto</button>
+  </header>
+
+  <main>
+    <section id="search-section" class="frame">
+      <h2>Zoeken</h2>
+      <form id="search-form">
+        <input type="text" id="search-input" placeholder="Naam of nummer" aria-label="Naam of nummer" required>
+        <button type="submit">Zoek</button>
+      </form>
+      <select id="type-select" aria-label="Type"></select>
+      <div id="type-results" aria-live="polite"></div>
+      <div id="results" aria-live="polite"></div>
+    </section>
+
+    <section id="detail-section" class="frame">
+      <h2>Details</h2>
+      <div id="detail"></div>
+    </section>
+
+    <section id="team-section" class="frame">
+      <h2>Mijn teams</h2>
+      <label for="active-team">Team bewerken</label>
+      <select id="active-team"></select>
+      <div id="team"></div>
+    </section>
+
+    <section id="compare-section" class="frame">
+      <h2>Vergelijken</h2>
+      <div id="compare"></div>
+    </section>
+  </main>
+
+  <div id="message" role="status"></div>
+
+  <script type="module" src="../app.js"></script>
+</body>
+</html>

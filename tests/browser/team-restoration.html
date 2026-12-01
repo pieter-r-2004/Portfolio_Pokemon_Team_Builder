@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<title>Team restoration after browser reload</title>
+<p id="reload-result">Running…</p>
+<section id="team-section"><label for="active-team">Team bewerken</label>
+<select id="active-team"></select><div id="team"></div></section>
+<div id="compare"></div><div id="message"></div>
+<script type="module">
+import { Pokemon } from "../../src/Models/Pokemon.js";
+import { TeamController } from "../../src/Controllers/TeamController.js";
+import { TeamStorage } from "../../src/Services/TeamStorage.js";
+import { TeamView } from "../../src/views/TeamView.js";
+import { CompareView } from "../../src/views/CompareView.js";
+
+// Unique keys isolate these disposable fixtures from the user's actual teams.
+const token = new URLSearchParams(location.search).get("token");
+const prefix = `pokemon-browser-reload.${token}.`;
+const keyA = "pokemonTeamBuilder.team.v1";
+const keyB = "pokemonTeamBuilder.teamB.v1";
+const result = document.getElementById("reload-result");
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+const memory = {
+  getItem(key) { return localStorage.getItem(prefix + key); },
+  setItem(key, value) { localStorage.setItem(prefix + key, value); },
+};
+const member = (id, isShiny = false) => ({
+  id, name: `pokemon-${id}`, sprite: null, types: [], abilities: [],
+  stats: { hp: 0, attack: 20, defense: null, speed: 40 }, isShiny,
+});
+try {
+  assert(Boolean(token), "Missing test token");
+  const reloaded = sessionStorage.getItem(prefix + "phase") === "reload";
+  if (!reloaded) {
+    memory.setItem(keyA, JSON.stringify({ schemaVersion: 1, members: [member(25)] }));
+    memory.setItem(keyB, JSON.stringify({ schemaVersion: 2, members: [{ ...member(25, true), memberId: 1 }] }));
+  }
+  const beforeA = memory.getItem(keyA);
+  const beforeB = memory.getItem(keyB);
+  const controller = new TeamController({
+    "team-a": new TeamStorage(keyA, memory), "team-b": new TeamStorage(keyB, memory),
+  }, new TeamView(), new CompareView());
+  controller.init();
+  assert(memory.getItem(keyA) === beforeA && memory.getItem(keyB) === beforeB, "Initialization rewrote stored teams");
+  assert(controller.activeTeam.name === "Team A" && controller.activeTeam.get(1).id === 25, "Legacy team was not restored as A");
+  assert(controller.teams.get("team-b").get(1).isShiny, "B's saved variant was not restored");
+  if (!reloaded) {
+    assert(controller.addPokemon(new Pokemon(member(1))), "Cannot edit restored A");
+    controller.setActiveTeam("team-b");
+    assert(controller.addPokemon(new Pokemon(member(4))), "Cannot edit restored B");
+    sessionStorage.setItem(prefix + "phase", "reload");
+    location.reload();
+  } else {
+    assert(controller.activeTeam.members.length === 2 && controller.activeTeam.get(2).id === 1, "A edit did not survive page reload");
+    controller.setActiveTeam("team-b");
+    assert(controller.activeTeam.members.length === 2 && controller.activeTeam.get(2).id === 4, "B edit did not survive page reload");
+    controller.selectComparisonTeams("team-a", "team-b");
+    const comparison = controller.getComparison();
+    assert(comparison.status === "ready", "Reloaded teams cannot be compared");
+    assert(comparison.rows[0].firstTotal === 0 && comparison.rows[0].result === "equal", "Zero/tie did not survive reload");
+    assert(comparison.rows[2].firstTotal === null && comparison.rows[2].winnerId === null, "Missing stat did not survive reload");
+    assert(document.querySelector("#compare table"), "Reloaded comparison did not render");
+    result.textContent = "PASS: both teams restored after actual page reload";
+    result.dataset.status = "passed";
+  }
+} catch (error) {
+  result.textContent = error.message;
+  result.dataset.status = "failed";
+}
+if (result.dataset.status) {
+  localStorage.removeItem(prefix + keyA);
+  localStorage.removeItem(prefix + keyB);
+  sessionStorage.removeItem(prefix + "phase");
+}
+</script>
+</html>

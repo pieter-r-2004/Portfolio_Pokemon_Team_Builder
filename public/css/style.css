@@ -1,0 +1,552 @@
+/* Retro Pokémon (Game Boy-stijl).
+   Alleen CSS: de views in src/views/ bouwen de DOM, dus we stylen op de
+   bestaande id's, element-types en data-attributen. */
+
+:root {
+  /* De twee themakleuren worden door ThemeView gezet (per Pokémon-type). */
+  --theme-a: #9bbc0f;
+  --theme-b: #9bbc0f;
+
+  /* Alle andere kleuren zijn hiervan afgeleid, zodat ook de tekstvakken meekleuren. */
+  --theme-mid: color-mix(in srgb, var(--theme-a), var(--theme-b));
+  --ink: #06160a;
+  --gb-darkest: color-mix(in srgb, var(--theme-mid) 22%, var(--ink));
+  --gb-dark: color-mix(in srgb, var(--theme-mid) 50%, var(--ink));
+  --gb-light: color-mix(in srgb, var(--theme-mid) 70%, #fff);
+  --gb-lightest: color-mix(in srgb, var(--theme-mid) 30%, #fff);
+  --paper-a: color-mix(in srgb, var(--theme-a) 38%, #fff);
+  --paper-b: color-mix(in srgb, var(--theme-b) 38%, #fff);
+  --paper: linear-gradient(135deg, var(--paper-a) 50%, var(--paper-b) 50%);
+
+  --poke-red: #cc0000;
+  --poke-red-dark: #8f0000;
+  --font: "Press Start 2P", "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 0;
+  color: var(--gb-darkest);
+  background-color: var(--theme-mid);
+  image-rendering: pixelated;
+}
+
+/* Retro achtergrond: tweekleurige diagonaal, schuine strepen die langzaam
+   scrollen, scanlines en een vignet. Alleen kleuren komen uit het thema. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.3) 100%),
+    linear-gradient(45deg,
+      rgba(255, 255, 255, 0.14) 25%, transparent 25% 50%,
+      rgba(255, 255, 255, 0.14) 50% 75%, transparent 75%),
+    linear-gradient(135deg, var(--theme-a) 50%, var(--theme-b) 50%);
+  background-size: auto, auto, 64px 64px, auto;
+  animation: scroll-stripes 6s steps(16) infinite;
+}
+
+@keyframes scroll-stripes {
+  to { background-position: 0 0, 0 0, 64px 64px, 0 0; }
+}
+
+/* ---------- Header ---------- */
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--poke-red);
+  color: #fff;
+  border-bottom: 6px solid var(--gb-darkest);
+  box-shadow: inset 0 -6px 0 var(--poke-red-dark);
+}
+
+header {
+  flex-wrap: wrap;
+}
+
+#theme-lock {
+  margin-left: auto;
+  font-size: 9px;
+}
+
+#theme-lock[aria-pressed="true"] {
+  background: var(--gb-darkest);
+  color: var(--gb-lightest);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 var(--gb-darkest);
+}
+
+.pokeball {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 4px solid var(--gb-darkest);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #fff 0 4px, var(--gb-darkest) 4px 8px, transparent 8px),
+    linear-gradient(to bottom, var(--poke-red) 0 calc(50% - 2px), var(--gb-darkest) calc(50% - 2px) calc(50% + 2px), #fff calc(50% + 2px));
+}
+
+/* ---------- Layout ---------- */
+
+main {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem 1rem 6rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  main {
+    grid-template-columns: 1fr 1fr;
+    padding: 2rem 1.5rem 6rem;
+    gap: 2rem;
+  }
+  #compare-section { grid-column: 1 / -1; }
+}
+
+/* Dialoogkader met dubbele rand, zoals de Pokémon-tekstvakken */
+section {
+  position: relative;
+  background: var(--paper);
+  padding: 1.25rem 1rem 1rem;
+  border: 4px solid var(--gb-darkest);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--gb-darkest);
+}
+
+/* Binnenrand voor het dubbele-lijn dialoogkader */
+section::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 2px solid var(--gb-dark);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+section > h2 {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  left: 14px;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  font-size: 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--gb-lightest);
+  background: var(--gb-darkest);
+  border-radius: 4px;
+}
+
+section > h2::before { content: "▶ "; }
+
+/* ---------- Formulier ---------- */
+
+#search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+input,
+select,
+button {
+  font-family: var(--font);
+  font-size: 10px;
+  color: var(--gb-darkest);
+}
+
+input[type="text"],
+select {
+  background: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+  border-radius: 4px;
+  padding: 0.6rem 0.6rem;
+  box-shadow: inset 2px 2px 0 var(--gb-light);
+}
+
+input[type="text"] {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+input::placeholder {
+  color: var(--gb-dark);
+  opacity: 0.8;
+  text-transform: uppercase;
+}
+
+/* Lege select (nog zonder opties) niet tonen */
+#type-select:empty { display: none; }
+#type-select { margin-bottom: 0.75rem; max-width: 100%; }
+
+button {
+  cursor: pointer;
+  text-transform: uppercase;
+  background: var(--gb-dark);
+  color: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+  border-radius: 4px;
+  padding: 0.6rem 0.8rem;
+  box-shadow: 0 4px 0 var(--gb-darkest);
+  transition: none;
+}
+
+button:hover:not(:disabled),
+button:focus-visible {
+  background: var(--gb-darkest);
+  color: var(--gb-lightest);
+}
+
+/* De ▶-cursor die in Pokémon-menu's naast de keuze staat */
+button:hover:not(:disabled)::before,
+button:focus-visible::before {
+  content: "▶";
+  margin-right: 0.4em;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--gb-darkest);
+}
+
+button[aria-pressed="true"] {
+  background: var(--poke-red);
+  color: #fff;
+  border-color: var(--gb-darkest);
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px dashed var(--poke-red);
+  outline-offset: 3px;
+}
+
+/* ---------- Types bladeren ---------- */
+
+#type-select {
+  display: block;
+  width: 100%;
+  text-transform: capitalize;
+}
+
+#type-results { margin-bottom: 0.75rem; }
+
+#type-results p { margin: 0.4rem 0; }
+
+#type-results ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+#type-results li button {
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  padding: 0.45rem 0.5rem;
+  text-transform: capitalize;
+}
+
+#type-results nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* ---------- Zoekresultaat en details ---------- */
+
+#results,
+#detail {
+  min-height: 3rem;
+}
+
+#results:empty::before,
+#detail:empty::before {
+  content: "...";
+  color: var(--gb-dark);
+}
+
+#results article,
+#detail article {
+  display: block;
+}
+
+#results h3,
+#detail h3 {
+  margin: 0 0 0.75rem;
+  font-size: 12px;
+  text-transform: uppercase;
+  line-height: 1.6;
+}
+
+#detail h4 {
+  margin: 1rem 0 0.5rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  border-top: 3px dotted var(--gb-dark);
+  padding-top: 0.75rem;
+}
+
+#results p,
+#detail p {
+  margin: 0.4rem 0;
+}
+
+/* Sprite in een Game Boy-schermpje */
+#results img {
+  display: block;
+  margin: 0 0 0.75rem;
+  width: 144px;
+  height: 144px;
+  padding: 8px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: var(--gb-lightest);
+  border: 4px solid var(--gb-darkest);
+  border-radius: 6px 6px 18px 6px;
+  box-shadow: inset 3px 3px 0 var(--gb-light);
+}
+
+#results button {
+  margin: 0.5rem 0.5rem 0.5rem 0;
+}
+
+/* Stats als HP/ATT/DEF/SPD-lijst met stippellijn */
+#detail dl {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  background: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+  border-radius: 4px;
+}
+
+#detail dt {
+  text-transform: uppercase;
+  border-bottom: 2px dotted var(--gb-dark);
+}
+
+#detail dd {
+  margin: 0;
+  text-align: right;
+}
+
+#detail label {
+  display: block;
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+}
+
+#pokemon-variety {
+  width: 100%;
+  text-transform: capitalize;
+}
+
+/* ---------- Team en vergelijken ---------- */
+
+#team,
+#compare {
+  min-height: 3rem;
+}
+
+#team:empty::before { content: "Nog geen Pokémon in je team."; color: var(--gb-dark); }
+#compare:empty::before { content: "Kies Pokémon om te vergelijken."; color: var(--gb-dark); }
+
+/* Partymenu: elke kind van #team is een slot */
+#team > article,
+#team > li,
+#team > div,
+#team ul > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.6rem;
+  padding: 0.6rem 0.75rem;
+  list-style: none;
+  background: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+  border-radius: 4px 14px 4px 14px;
+  box-shadow: inset 3px 3px 0 var(--gb-light);
+}
+
+#team ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+}
+
+#team ul > li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#team li button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  text-transform: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+#team li button:hover:not(:disabled),
+#team li button:focus-visible {
+  background: var(--gb-light);
+  color: var(--gb-darkest);
+}
+
+#team li button:active:not(:disabled) {
+  transform: none;
+}
+
+#team li [data-action="details"] { flex: 1; }
+#team li button span { overflow-wrap: anywhere; }
+
+#team li [data-action="remove"] {
+  justify-content: center;
+  border-top: 2px solid var(--gb-dark);
+  border-radius: 0 0 4px 10px;
+}
+
+#team p { margin: 0 0 0.6rem; }
+
+#team img,
+#compare img {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+#compare table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--gb-lightest);
+  border: 3px solid var(--gb-darkest);
+}
+
+#compare th,
+#compare td {
+  padding: 0.5rem;
+  text-align: left;
+  border: 2px solid var(--gb-dark);
+}
+
+#compare th {
+  text-transform: uppercase;
+  background: var(--gb-dark);
+  color: var(--gb-lightest);
+}
+
+/* ---------- Melding als dialoogbalk onderin ---------- */
+
+#message:empty { display: none; }
+
+#message:not(:empty) {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  width: min(94vw, 640px);
+  padding: 1rem 2.5rem 1rem 1rem;
+  line-height: 1.8;
+  color: var(--gb-darkest);
+  background: #fff;
+  border: 4px solid var(--gb-darkest);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--gb-dark), 4px 4px 0 var(--gb-darkest);
+  z-index: 10;
+}
+
+/* Knipperend ▼ zoals bij "volgende tekst" */
+#message:not(:empty)::after {
+  content: "▼";
+  position: absolute;
+  right: 1rem;
+  bottom: 0.75rem;
+  animation: blink 1s steps(2, start) infinite;
+}
+
+@keyframes blink { to { visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  #message:not(:empty)::after { animation: none; }
+}
+
+/* ---------- Kleine schermen ---------- */
+
+@media (max-width: 480px) {
+  body { font-size: 10px; }
+  header h1 { font-size: 11px; }
+  #results img { width: 112px; height: 112px; }
+}
+
+/* Teamkeuze en vergelijking van teamsommen. */
+#team-section > label,
+.compare-controls label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+#active-team { width: 100%; margin-bottom: 0.75rem; }
+.compare-controls { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.compare-controls > div { flex: 1 1 14rem; min-width: 0; }
+.compare-controls select { width: 100%; }
+.compare-result { overflow-x: auto; }
+#compare caption { text-align: left; margin-bottom: 0.6rem; }
+#compare td.winner {
+  background: var(--gb-darkest);
+  color: var(--gb-lightest);
+  font-weight: bold;
+  box-shadow: inset 0 0 0 3px var(--gb-light);
+}
